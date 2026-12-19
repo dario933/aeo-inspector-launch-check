@@ -1,0 +1,53 @@
+name: AEO Inspector Launch Check
+description: Check built HTML for indexing blocks, missing business facts, lost customer answers and JSON-LD problems.
+author: AEO Inspector
+branding:
+  icon: search
+  color: blue
+inputs:
+  directory:
+    description: Build directory relative to the workspace, such as dist or public.
+    required: false
+    default: dist
+  baseline:
+    description: Optional previous build directory to confirm which required phrases disappeared.
+    required: false
+    default: ''
+  business:
+    description: Required business facts, one relative HTML path and phrase per line separated by a vertical bar.
+    required: false
+    default: ''
+  answers:
+    description: Required customer answers, one relative HTML path and phrase per line separated by a vertical bar.
+    required: false
+    default: ''
+  fail-on:
+    description: 'Choose error, warning or never. Configuration and input errors always fail.'
+    required: false
+    default: error
+outputs:
+  pages:
+    description: HTML pages checked in the new build.
+    value: ${{ steps.audit.outputs.pages }}
+  errors:
+    description: Number of errors in the new build.
+    value: ${{ steps.audit.outputs.errors }}
+  warnings:
+    description: Number of warnings in the new build.
+    value: ${{ steps.audit.outputs.warnings }}
+  regressions:
+    description: Required facts and answers present in the old build but missing from the new one.
+    value: ${{ steps.audit.outputs.regressions }}
+runs:
+  using: composite
+  steps:
+    - name: Inspect generated pages
+      id: audit
+      shell: bash
+      env:
+        AEO_DIRECTORY: ${{ inputs.directory }}
+        AEO_BASELINE: ${{ inputs.baseline }}
+        AEO_BUSINESS: ${{ inputs.business }}
+        AEO_ANSWERS: ${{ inputs.answers }}
+        AEO_FAIL_ON: ${{ inputs.fail-on }}
+      run: python3 -I -S "$GITHUB_ACTION_PATH/check.py"
